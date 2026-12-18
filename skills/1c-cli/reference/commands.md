@@ -93,6 +93,49 @@
   типовых на поддержке используй `/UpdateCfg` (обновление по поставке).
 - `/LoadCfg` на базе, подключённой к хранилищу, — нельзя (сначала отключить).
 
+## epf / erf
+
+```
+/DumpExternalDataProcessorOrReportToFiles <root.xml> <input.epf|.erf> [-Format Hierarchical|Plain]
+/LoadExternalDataProcessorOrReportFromFiles <root.xml> <output.epf|.erf>
+```
+
+- Первый аргумент обеих команд — полный путь к корневому XML-файлу.
+- Второй аргумент при выгрузке — исходный двоичный файл, при сборке — выходной.
+- Используй `Hierarchical`, чтобы сохранить дерево модулей, форм, макетов и других
+  ресурсов рядом с корневым XML. Платформа определяет расширение выходного файла
+  по типу объекта в XML (`.epf` или `.erf`).
+- Для запуска нужен доступ к подходящей ИБ через параметры `1c.ps1` или config.json.
+  Команды работают с файлами внешнего объекта; обновление конфигурации БД не требуется.
+
+Пример из корня проекта с обычным `srcDir`. Здесь `$cli` — абсолютный путь к
+`scripts/1c.ps1` установленного скилла. Для другой настройки `srcDir` используй
+фактический корень исходников.
+
+```powershell
+$epf = Join-Path (Get-Location).Path 'src\epf\ИмяОбработки'
+$erf = Join-Path (Get-Location).Path 'src\erf\ИмяОтчёта'
+New-Item -ItemType Directory -Force -Path $epf, $erf | Out-Null
+
+# Первичная выгрузка полученных файлов в новые каталоги
+& $cli /DumpExternalDataProcessorOrReportToFiles "$epf\ИмяОбработки.xml" "D:\incoming\ИмяОбработки.epf" -Format Hierarchical
+& $cli /DumpExternalDataProcessorOrReportToFiles "$erf\ИмяОтчёта.xml" "D:\incoming\ИмяОтчёта.erf" -Format Hierarchical
+```
+
+После правок исходников первичная сборка из XML (когда выходных файлов ещё нет):
+
+```powershell
+& $cli /LoadExternalDataProcessorOrReportFromFiles "$epf\ИмяОбработки.xml" "$epf\ИмяОбработки.epf"
+& $cli /LoadExternalDataProcessorOrReportFromFiles "$erf\ИмяОтчёта.xml" "$erf\ИмяОтчёта.erf"
+```
+
+После каждой команды проверь `$LASTEXITCODE` (0 — успех), лог и созданные файлы.
+При повторной сборке используй временный выходной путь с тем же расширением и
+замени файл в каталоге объекта только после успешной сборки. При повторной выгрузке
+используй чистый каталог и сравни результат с текущими исходниками перед обновлением.
+
+Справка платформы по [параметрам пакетного режима для внешних объектов](https://edt.1c.ru/dev/edt/2025.2/apidocs/com/_1c/g5/v8/dt/platform/services/core/runtimes/execution/impl/IRuntimeExecutionCommandOptions.html#DUMP_EXTERNAL_DATA_PROCESSOR_OR_REPORT_TO_FILES).
+
 ## dt
 
 ```

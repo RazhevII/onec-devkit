@@ -14,3 +14,5 @@
 *.dt
 *.cf
 *.cfe
+*.epf
+*.erf
